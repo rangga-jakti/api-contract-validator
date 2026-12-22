@@ -1,21 +1,21 @@
 {
   "method": "baseline_rule_based_script",
   "description": "Regex + string matching, no LLM, no AST",
-  "tp": 4,
+  "tp": 5,
   "fp": 0,
-  "fn": 5,
+  "fn": 4,
   "tn": 1,
   "precision": 1.0,
-  "recall": 0.444,
-  "f1": 0.615,
-  "avg_time_seconds": 0.01,
+  "recall": 0.556,
+  "f1": 0.714,
+  "avg_time_seconds": 0.002,
   "estimated_cost_usd": 0.0,
   "per_case_results": [
     {
       "case_id": "case_01",
       "detected_violation": true,
       "raw_response": "POSSIBLE_OPTIONAL: email in POST /users",
-      "elapsed_seconds": 0.01,
+      "elapsed_seconds": 0.0028,
       "violations_found": [
         "POSSIBLE_OPTIONAL: email in POST /users"
       ],
@@ -26,7 +26,7 @@
       "case_id": "case_02",
       "detected_violation": false,
       "raw_response": "NO VIOLATIONS FOUND",
-      "elapsed_seconds": 0.01,
+      "elapsed_seconds": 0.0015,
       "violations_found": [],
       "label": "FN",
       "actual_has_violation": true
@@ -35,7 +35,7 @@
       "case_id": "case_03",
       "detected_violation": true,
       "raw_response": "STATUS_CODE: 204 declared but not found in decorator",
-      "elapsed_seconds": 0.01,
+      "elapsed_seconds": 0.0011,
       "violations_found": [
         "STATUS_CODE: 204 declared but not found in decorator"
       ],
@@ -46,7 +46,7 @@
       "case_id": "case_04",
       "detected_violation": true,
       "raw_response": "UNDOCUMENTED: GET /health",
-      "elapsed_seconds": 0.01,
+      "elapsed_seconds": 0.0014,
       "violations_found": [
         "UNDOCUMENTED: GET /health"
       ],
@@ -57,7 +57,7 @@
       "case_id": "case_05",
       "detected_violation": false,
       "raw_response": "NO VIOLATIONS FOUND",
-      "elapsed_seconds": 0.01,
+      "elapsed_seconds": 0.0019,
       "violations_found": [],
       "label": "FN",
       "actual_has_violation": true
@@ -66,25 +66,27 @@
       "case_id": "case_06",
       "detected_violation": false,
       "raw_response": "NO VIOLATIONS FOUND",
-      "elapsed_seconds": 0.01,
+      "elapsed_seconds": 0.0021,
       "violations_found": [],
       "label": "FN",
       "actual_has_violation": true
     },
     {
       "case_id": "case_07",
-      "detected_violation": false,
-      "raw_response": "NO VIOLATIONS FOUND",
-      "elapsed_seconds": 0.01,
-      "violations_found": [],
-      "label": "FN",
+      "detected_violation": true,
+      "raw_response": "MISSING_FIELD: 'page' not in code for GET /reports",
+      "elapsed_seconds": 0.0023,
+      "violations_found": [
+        "MISSING_FIELD: 'page' not in code for GET /reports"
+      ],
+      "label": "TP",
       "actual_has_violation": true
     },
     {
       "case_id": "case_08",
       "detected_violation": false,
       "raw_response": "NO VIOLATIONS FOUND",
-      "elapsed_seconds": 0.01,
+      "elapsed_seconds": 0.0024,
       "violations_found": [],
       "label": "TN",
       "actual_has_violation": false
@@ -93,7 +95,7 @@
       "case_id": "case_09",
       "detected_violation": true,
       "raw_response": "STATUS_CODE: 401 declared but not found in decorator",
-      "elapsed_seconds": 0.01,
+      "elapsed_seconds": 0.0024,
       "violations_found": [
         "STATUS_CODE: 401 declared but not found in decorator"
       ],
@@ -104,7 +106,7 @@
       "case_id": "case_10",
       "detected_violation": false,
       "raw_response": "NO VIOLATIONS FOUND",
-      "elapsed_seconds": 0.01,
+      "elapsed_seconds": 0.0022,
       "violations_found": [],
       "label": "FN",
       "actual_has_violation": true

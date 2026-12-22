@@ -1,0 +1,158 @@
+{
+  "method": "deterministic",
+  "tp": 9,
+  "fp": 0,
+  "fn": 0,
+  "tn": 1,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "avg_time_seconds": 0.003,
+  "type_level": {
+    "tp": 9,
+    "fp": 1,
+    "fn": 0,
+    "precision": 0.9,
+    "recall": 1.0,
+    "f1": 0.947
+  },
+  "per_case_results": [
+    {
+      "case_id": "case_01",
+      "label": "TP",
+      "detected": true,
+      "actual": true,
+      "violation_count": 1,
+      "predicted_types": [
+        "MISSING_REQUIRED_PARAM"
+      ],
+      "actual_types": [
+        "MISSING_REQUIRED_PARAM"
+      ],
+      "elapsed_seconds": 0.004
+    },
+    {
+      "case_id": "case_02",
+      "label": "TP",
+      "detected": true,
+      "actual": true,
+      "violation_count": 1,
+      "predicted_types": [
+        "RESPONSE_FIELD"
+      ],
+      "actual_types": [
+        "RESPONSE_FIELD"
+      ],
+      "elapsed_seconds": 0.003
+    },
+    {
+      "case_id": "case_03",
+      "label": "TP",
+      "detected": true,
+      "actual": true,
+      "violation_count": 1,
+      "predicted_types": [
+        "STATUS_CODE_MISMATCH"
+      ],
+      "actual_types": [
+        "STATUS_CODE_MISMATCH"
+      ],
+      "elapsed_seconds": 0.001
+    },
+    {
+      "case_id": "case_04",
+      "label": "TP",
+      "detected": true,
+      "actual": true,
+      "violation_count": 1,
+      "predicted_types": [
+        "UNDOCUMENTED_ENDPOINT"
+      ],
+      "actual_types": [
+        "UNDOCUMENTED_ENDPOINT"
+      ],
+      "elapsed_seconds": 0.002
+    },
+    {
+      "case_id": "case_05",
+      "label": "TP",
+      "detected": true,
+      "actual": true,
+      "violation_count": 1,
+      "predicted_types": [
+        "RESPONSE_FIELD"
+      ],
+      "actual_types": [
+        "RESPONSE_FIELD"
+      ],
+      "elapsed_seconds": 0.003
+    },
+    {
+      "case_id": "case_06",
+      "label": "TP",
+      "detected": true,
+      "actual": true,
+      "violation_count": 1,
+      "predicted_types": [
+        "BEHAVIOR_CONTRADICTION"
+      ],
+      "actual_types": [
+        "BEHAVIOR_CONTRADICTION"
+      ],
+      "elapsed_seconds": 0.004
+    },
+    {
+      "case_id": "case_07",
+      "label": "TP",
+      "detected": true,
+      "actual": true,
+      "violation_count": 2,
+      "predicted_types": [
+        "PARAM_NAME_MISMATCH",
+        "RESPONSE_FIELD"
+      ],
+      "actual_types": [
+        "PARAM_NAME_MISMATCH"
+      ],
+      "elapsed_seconds": 0.003
+    },
+    {
+      "case_id": "case_08",
+      "label": "TN",
+      "detected": false,
+      "actual": false,
+      "violation_count": 0,
+      "predicted_types": [],
+      "actual_types": [],
+      "elapsed_seconds": 0.004
+    },
+    {
+      "case_id": "case_09",
+      "label": "TP",
+      "detected": true,
+      "actual": true,
+      "violation_count": 1,
+      "predicted_types": [
+        "SECURITY_MISSING"
+      ],
+      "actual_types": [
+        "SECURITY_MISSING"
+      ],
+      "elapsed_seconds": 0.004
+    },
+    {
+      "case_id": "case_10",
+      "label": "TP",
+      "detected": true,
+      "actual": true,
+      "violation_count": 1,
+      "predicted_types": [
+        "TYPE_MISMATCH"
+      ],
+      "actual_types": [
+        "TYPE_MISMATCH"
+      ],
+      "elapsed_seconds": 0.004
+    }
+  ]
+}

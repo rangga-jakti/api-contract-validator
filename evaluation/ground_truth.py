@@ -1,7 +1,7 @@
 """
 Ground truth for all 10 evaluation cases.
 Each case defines the known violations (true positives).
-Used to compute Precision, Recall, and F1 for both baseline and agent.
+Used to compute precision, recall, and F1 for the baseline and the pipeline.
 
 Violation types:
   - MISSING_REQUIRED_PARAM   : spec requires a field/param, code makes it optional/absent
