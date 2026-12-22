@@ -4,7 +4,7 @@
 1 high-confidence violation found. The `GET /users/{user_id}/permissions` endpoint returns string values for `access_level`, violating the OpenAPI specification which requires an integer type.
 
 ## Violations Found
-1. **TYPE_MISMATCH**: `GET /users/{user_id}/permissions` — `permissions.resources[].access_level`
+1. **TYPE_MISMATCH**: `GET /users/{user_id}/permissions`,  `permissions.resources[].access_level`
 
 ## Details
 

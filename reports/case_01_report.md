@@ -4,7 +4,7 @@
 1 high-confidence violation found. The implementation of `POST /users` deviates from the API specification regarding required fields.
 
 ## Violations Found
-1. **MISSING_REQUIRED_PARAM**: `POST /users` — Field `email` is marked as optional in code but required in spec.
+1. **MISSING_REQUIRED_PARAM**: `POST /users`,  Field `email` is marked as optional in code but required in spec.
 
 ## Details
 
