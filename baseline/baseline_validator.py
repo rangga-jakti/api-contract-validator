@@ -4,19 +4,25 @@ BASELINE: Rule-based API contract validator (no LLM).
 Represents the simplest reasonable approach a developer uses today:
 a script that checks for violations using regex and basic string matching.
 
-This is what most teams do before investing in AI tooling:
+Checks are deliberately naive:
 - grep for field names
 - check status codes with regex
 - compare endpoint lists with string matching
 
-No LLM. No AST. No structured reasoning.
-This is the fair baseline we measure all agent improvement against.
+No LLM, no AST, no structured reasoning. It is kept as a comparison
+point for the structured pipeline, with its limits stated plainly: a
+field name appearing anywhere in the file (even in a comment or a
+longer identifier) counts as present, and any non-200 spec status
+without a matching decorator counts as drift, including error statuses
+that never belong in a decorator.
 """
 
 import os
 import re
 import sys
 import json
+import time
+
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -44,6 +50,7 @@ def run_baseline(case_id: str) -> dict:
     3. Status codes in spec vs decorator (regex)
     4. Endpoint paths in spec vs @app.route decorators (regex)
     """
+    start = time.time()
     spec_text, code_text = load_case(case_id)
     
     violations_found = []
@@ -57,7 +64,7 @@ def run_baseline(case_id: str) -> dict:
                 if method not in ["get","post","put","patch","delete"]:
                     continue
                 
-                # CHECK 1: Required fields — look for Optional in code
+                # CHECK 1: Required fields, look for Optional in code
                 rb = operation.get("requestBody", {})
                 if rb:
                     content = rb.get("content", {}).get("application/json", {})
@@ -104,8 +111,9 @@ def run_baseline(case_id: str) -> dict:
             if normalized not in spec_paths:
                 violations_found.append(f"UNDOCUMENTED: {method_found.upper()} {path_found}")
     
-    except Exception as e:
-        violations_found = []
+    except Exception as exc:
+        # A crash must not look like a clean result.
+        violations_found = [f"BASELINE_ERROR: {type(exc).__name__}: {exc}"]
     
     detected = len(violations_found) > 0
     
@@ -113,7 +121,7 @@ def run_baseline(case_id: str) -> dict:
         "case_id": case_id,
         "detected_violation": detected,
         "raw_response": "\n".join(violations_found) if violations_found else "NO VIOLATIONS FOUND",
-        "elapsed_seconds": 0.01,
+        "elapsed_seconds": round(time.time() - start, 4),
         "violations_found": violations_found,
     }
 
@@ -123,7 +131,7 @@ def evaluate_baseline(cases: list) -> dict:
 
     results = []
     print("\n" + "="*60)
-    print("BASELINE EVALUATION — Rule-based Script (No LLM)")
+    print("BASELINE EVALUATION - Rule-based Script (No LLM)")
     print("="*60)
 
     for case_id in cases:
