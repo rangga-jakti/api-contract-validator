@@ -1,19 +1,16 @@
 # API Contract Validation Report: case_04
 
 ## Summary
-1 violation found. The implementation exposes an endpoint that is not defined in the API specification.
+1 violation(s) found by the deterministic checks.
 
 ## Violations Found
-1. **UNDOCUMENTED_ENDPOINT**: `GET /health`
+1. **UNDOCUMENTED_ENDPOINT** on `GET /health` (confidence: HIGH)
 
 ## Details
-*   **Endpoint**: `GET /health`
-*   **Spec Says**: The specification only documents `GET /items`. `GET /health` is absent.
-*   **Code Does**: The router registers `GET /health`.
-*   **Impact**: Clients relying on the specification will not know this endpoint exists, leading to potential integration gaps or unexpected behavior in automated testing and documentation generation.
-*   **How to Fix**:
-    1.  **Option A (Recommended)**: Add the `GET /health` endpoint definition to the API specification (e.g., OpenAPI/Swagger) to match the implementation.
-    2.  **Option B**: Remove the `GET /health` route from the code if it is not intended for public consumption.
+### UNDOCUMENTED_ENDPOINT: GET /health
+- Spec: Endpoint is not documented in the spec.
+- Code: Handler health_check registers this route.
+- Evidence: GET /health in code, absent from spec paths.
 
 ## Recommendation
-Update the API specification to include the `GET /health` endpoint definition to ensure contract compliance.
+Fix the code or update the spec for each finding above, then rerun the validator. Treat MEDIUM confidence findings as review prompts, not proof, because static analysis cannot see runtime behavior.
