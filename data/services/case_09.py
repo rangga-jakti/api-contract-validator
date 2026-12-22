@@ -23,9 +23,6 @@ def _process_event(event: str, payload: Any) -> bool:
     }
     handler = handlers.get(event)
     return handler(payload) if handler else False
-
-# VIOLATION: spec requires X-Webhook-Secret header (required: true)
-# but this endpoint does not validate it at all
 @app.post("/webhooks")
 async def receive_webhook(request: Request, body: WebhookPayload):
     client_ip = request.client.host

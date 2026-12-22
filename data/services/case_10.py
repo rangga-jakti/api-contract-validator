@@ -14,7 +14,7 @@ class Resource:
     def __init__(self, rid: int, name: str, level: AccessLevel):
         self.resource_id = rid
         self.resource_name = name
-        self.access_level = level  # VIOLATION: spec says integer, this is string enum
+        self.access_level = level
 
     def to_dict(self) -> dict:
         return {
