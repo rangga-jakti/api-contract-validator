@@ -14,7 +14,7 @@ def _build_product_record(raw: dict) -> dict:
     return {
         "id": raw["product_id"],
         "name": raw["display_name"],
-        "cost": _compute_price_index(raw["base_price"], raw["cat"]),  # VIOLATION: spec says 'price'
+        "cost": _compute_price_index(raw["base_price"], raw["cat"]),
         "category": raw["cat"],
     }
 

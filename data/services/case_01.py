@@ -6,7 +6,7 @@ app = FastAPI()
 
 class CreateUserRequest(BaseModel):
     username: str
-    email: Optional[str] = None  # VIOLATION: spec requires email as mandatory
+    email: Optional[str] = None
 
 @app.post("/users", status_code=201)
 def create_user(body: CreateUserRequest):

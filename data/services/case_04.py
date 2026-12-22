@@ -11,6 +11,6 @@ ITEMS = [
 def list_items():
     return ITEMS
 
-@app.get("/health")  # VIOLATION: endpoint exists in code but not documented in spec
+@app.get("/health")
 def health_check():
     return {"status": "ok", "version": "1.0"}
