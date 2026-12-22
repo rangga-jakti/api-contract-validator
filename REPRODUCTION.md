@@ -101,10 +101,10 @@ python main.py validate --spec path/to/spec.yaml --code path/to/service.py
 
 ## Data
 
-All evaluation data is synthetic — created for this project.
-- `data/specs/case_01.yaml` through `case_10.yaml` — OpenAPI 3.0 specs
-- `data/services/case_01.py` through `case_10.py` — FastAPI services
-- `evaluation/ground_truth.py` — known violations for scoring
+All evaluation data is synthetic,  created for this project.
+- `data/specs/case_01.yaml` through `case_10.yaml`,  OpenAPI 3.0 specs
+- `data/services/case_01.py` through `case_10.py`,  FastAPI services
+- `evaluation/ground_truth.py`,  known violations for scoring
 
 No external data sources required.
 

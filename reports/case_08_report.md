@@ -4,7 +4,7 @@
 The API implementation for case_08 is fully compliant with the defined contract. No violations were detected during validation.
 
 ## Violations Found
-None — fully compliant
+None,  fully compliant
 
 ## Details
 No discrepancies were found between the API specification and the implementation. All endpoints, request/response schemas, status codes, and headers matched the contract requirements.
