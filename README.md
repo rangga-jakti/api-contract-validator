@@ -1,138 +1,212 @@
-# API Contract Validator - Agentic Workflow
+# API Contract Validator
 
-**micro1 Frontier Engineering Challenge 2026**
+Detect drift between an OpenAPI 3.0 spec and the Python FastAPI-style
+service that is supposed to implement it, before API consumers find it
+for you.
 
----
+Spec drift is quiet: a field gets renamed in a refactor, a required
+field becomes optional, a new endpoint ships without documentation, a
+required security header is never checked. Comparing YAML against
+Python source by hand is tedious and easy to get wrong, and simple
+grep scripts miss anything hidden in helper functions or models.
 
-## Who Has This Problem?
+This tool parses both sides into structured facts and compares them
+with deterministic rules. It runs fully offline with no API key. An
+optional LLM stage can cross-check the same structured summaries when
+you explicitly ask for it.
 
-Python backend developers who maintain REST APIs alongside OpenAPI specifications. As codebases grow, **spec drift** happens silently: a field gets renamed in a refactor, a validation rule gets added, a new endpoint ships without documentation. No one notices until an API consumer breaks.
+Originally built for the micro1 Frontier Engineering Challenge 2026.
 
-**The bottleneck:** Manually comparing spec YAML against Python source code is tedious, inconsistent, and scales poorly. Simple grep scripts catch obvious mismatches but miss violations hidden in helper functions, class methods, enums, or async handlers.
+## Quick start
 
----
+Requires Python 3.10+.
 
-## Why Solving It Is Valuable
-
-An undetected contract violation means:
-- API consumers get unexpected fields or missing required ones
-- Security headers required by spec are silently ignored in code
-- Status codes differ, breaking client error handling
-- Type mismatches cause serialization failures in production
-
-Catching these **before deployment** saves hours of debugging and prevents outages.
-
----
-
-## Solution Architecture
-
-The agent pipeline combines **deterministic static analysis** (no LLM) with **LLM reasoning** over structured facts,  not raw source code.
-
-```
-OpenAPI YAML + Python Service
-         │
-         ▼
-┌─────────────────────┐
-│   Spec Parser       │  ← Pure Python (yaml + stdlib)
-│   (no LLM)         │    Extracts: endpoints, required fields,
-└────────┬────────────┘    params, response schemas, status codes
-         │
-┌─────────▼───────────┐
-│   Code Analyzer     │  ← Pure AST (ast module, no LLM)
-│   (no LLM)         │    Extracts: Pydantic models, return fields,
-└────────┬────────────┘    HTTP exceptions, enum values, async routes
-         │
-┌─────────▼───────────┐
-│  Deterministic Diff │  ← Zero LLM: set subtraction
-│  (no LLM)          │    Finds undocumented endpoints immediately
-└────────┬────────────┘
-         │
-┌─────────▼───────────┐
-│   Detector Agent    │  ← LLM reasons over structured summaries
-│   (LLM)            │    NOT over raw files,  prevents hallucination
-└────────┬────────────┘
-         │
-┌─────────▼───────────┐
-│   Report Writer     │  ← LLM produces actionable markdown report
-│   (LLM)            │    per violation: what/where/how to fix
-└─────────────────────┘
-```
-
-**Key design choice:** LLM never sees raw source code. It reasons over structured summaries produced by deterministic tools. This prevents hallucination and makes the pipeline auditable.
-
----
-
-## Improvement Changelog
-
-| Stage | What Changed | Evidence | Decision |
-|---|---|---|---|
-| **Baseline** | Regex + string matching script. No LLM, no AST. Checks: Optional fields, status codes, undocumented endpoints via `@app.route` pattern | F1 = **0.615** (TP=4, FP=0, FN=5, TN=1) | Established starting point |
-| **Iteration 1** | Added Spec Parser (YAML → structured contract) + Code Analyzer (AST → Pydantic models, return fields). LLM reasons over structured summaries instead of raw files | F1 = **0.800** | Kept,  structured input reduces hallucination |
-| **Iteration 2** | Made Verifier agent more conservative (only reject with strong evidence). Added module-level variable extraction to catch field names in list-of-dict constants | F1 = **0.800** | Verifier kept; module vars helped case_02 |
-| **Iteration 3** | Merged Detector + Verifier into single LLM call. Added 8s inter-case delay for rate limits. Strengthened detector prompt with explicit per-type checking instructions | F1 = **0.875** (TP=7, FP=0, FN=2) | Kept,  reduced API calls, improved precision |
-| **Iteration 4** | Added `async def` support to AST analyzer. Added module-wide `HTTPException` extraction (catches violations in helper functions). Added string enum value extraction (signals TYPE_MISMATCH) | F1 = **1.000** (TP=9, FP=0, FN=0, TN=1) | Final,  all 10 cases correct |
-
----
-
-## Primary Metric
-
-**F1 Score** for violation detection (binary: violation present or not per case).
-
-F1 = harmonic mean of Precision and Recall. Chosen because both false positives (developer wastes time on ghost violations) and false negatives (real violation missed) have meaningful cost.
-
----
-
-## Evaluation Results
-
-| Metric | Baseline | Agent | Change |
-|---|---|---|---|
-| F1 Score | 0.615 | **1.000** | **+0.385** |
-| Precision | 1.000 | 1.000 | = |
-| Recall | 0.444 | 1.000 | +0.556 |
-| Avg time/case | 0.01s | 2.84s | tradeoff |
-| Cost/case | $0.00 | $0.00 | = |
-| TP / FP / FN / TN | 4/0/5/1 | **9/0/0/1** |,  |
-
-### The 10 Evaluation Cases
-
-| Case | Violation Type | Difficulty | Baseline | Agent |
-|---|---|---|---|---|
-| case_01 | MISSING_REQUIRED_PARAM,  `email` required in spec, Optional in code | Easy | TP | TP |
-| case_02 | FIELD_NAME_MISMATCH,  spec: `price`, code returns `cost` (hidden in helper) | Medium | FN | TP |
-| case_03 | STATUS_CODE_MISMATCH,  spec: 204, code returns 200 with body | Easy | TP | TP |
-| case_04 | UNDOCUMENTED_ENDPOINT,  `/health` in code, not in spec | Easy | TP | TP |
-| case_05 | RESPONSE_FIELD_RENAME,  spec: `token`, code returns `access_token` (in helper) | Medium | FN | TP |
-| case_06 | BEHAVIOR_CONTRADICTION,  spec: body optional, code raises 400 if empty (in helper) | Hard | FN | TP |
-| case_07 | PARAM_NAME_MISMATCH,  spec: `page`/`limit`, code: `offset`/`count` | Medium | FN | TP |
-| case_08 | No violations (true negative) |,  | TN | TN |
-| case_09 | SECURITY_MISSING,  required `X-Webhook-Secret` header not validated | Hard | TP | TP |
-| case_10 | TYPE_MISMATCH,  spec: `access_level: integer`, code returns string enum | Hard | FN | TP |
-
-### Challenging Case
-**case_06 (BEHAVIOR_CONTRADICTION)** was the hardest. The violation exists in a helper function `_validate_update_payload()` called by the endpoint,  not in the endpoint itself. The regex baseline had no way to trace execution flow. The AST analyzer needed to be extended to extract `HTTPException` raises from the entire module, not just the endpoint function, before the LLM could reason about the contradiction between spec's `required: false` and the 400 response.
-
----
-
-## Main Failure Mode & Hot Take
-
-**Failure mode:** The AST analyzer only extracts what Python's static structure reveals. Return fields hidden behind function calls (e.g. `return build_response(data)`) are invisible to the tool. In iteration 1, case_02 and case_05 missed because violations were in helper functions that the endpoint delegated to,  the endpoint's own return statement just called another function.
-
-**Hot take:** The instinct to give LLMs more context (bigger prompts, raw source files) is wrong for code analysis. LLMs hallucinate when given ambiguous raw text. The right approach is the opposite: extract precise, typed, structured facts with deterministic tools first, then give the LLM a small, unambiguous structured summary to reason over. The LLM's job is not to read code,  it's to cross-reference two structured representations and classify mismatches. Once we made that architectural shift, precision hit 1.000 and stayed there across all iterations.
-
----
-
-## Reproduction Guide
-
-See `REPRODUCTION.md` for full setup instructions.
-
-**Quick start:**
 ```bash
-git clone <repo>
+git clone https://github.com/rangga-jakti/api-contract-validator.git
 cd api-contract-validator
 pip install -r requirements.txt
-export GROQ_API_KEY="gsk_..."
 
-python main.py baseline    # F1 = 0.615
-python main.py evaluate    # F1 = 1.000
-python main.py compare     # side-by-side table
+# Validate one spec/code pair (exit 1 when drift is found, 0 when clean)
+python main.py validate --spec data/specs/case_01.yaml --code data/services/case_01.py
+python main.py validate --spec data/specs/case_08.yaml --code data/services/case_08.py
+
+# Score the pipeline and the naive baseline on the 10 bundled cases
+python main.py evaluate
+python main.py baseline
+python main.py compare
 ```
+
+Example output for `case_01`, where the spec requires `email` but the
+code makes it optional:
+
+```text
+Validating: data/specs/case_01.yaml vs data/services/case_01.py
+
+============================================================
+# API Contract Validation Report: case_01
+
+## Summary
+1 violation(s) found by the deterministic checks.
+
+## Violations Found
+1. **MISSING_REQUIRED_PARAM** on `POST /users` (confidence: HIGH)
+
+## Details
+### MISSING_REQUIRED_PARAM: POST /users
+- Spec: Request field 'email' is required.
+- Code: Model CreateUserRequest defines 'email' as Optional[str] with default None.
+- Evidence: Spec required includes 'email', model marks it optional.
+============================================================
+
+Violations found: 1
+Method: deterministic
+```
+
+`validate` exit codes: `0` clean, `1` drift found, `2` usage or input
+error, so it can gate a CI job directly.
+
+## How it works
+
+```text
+OpenAPI YAML + Python service
+         |
+         v
+  Spec parser        PyYAML only. Endpoints, params, request bodies,
+                     response fields, local $ref resolution.
+         |
+         v
+  Code analyzer      Python ast only, code is never executed.
+                     Routes (incl. APIRouter prefixes, async handlers),
+                     Pydantic models, return dict keys from helpers,
+                     HTTPException raises, string enum values.
+         |
+         v
+  Detector           Deterministic rules over the two structured
+                     summaries. Same input, same output, every run.
+         |
+         v
+  Report writer      Markdown report: what drifted, evidence, fix hint.
+```
+
+The detector checks:
+
+| Rule | What it catches |
+|---|---|
+| `UNDOCUMENTED_ENDPOINT` / `MISSING_ENDPOINT` | Route sets differ between spec and code |
+| `MISSING_REQUIRED_PARAM` | Spec-required body field is optional or absent in the Pydantic model |
+| `STATUS_CODE_MISMATCH` | Declared success status is not in the spec |
+| `RESPONSE_FIELD_RENAME` | Spec response field never appears in any dict the module returns |
+| `PARAM_NAME_MISMATCH` | Query or path parameter names differ from the handler |
+| `SECURITY_MISSING` | Required spec header has no matching handler parameter |
+| `BEHAVIOR_CONTRADICTION` | Spec body is optional, handler or its helper raises HTTP 400 |
+| `TYPE_MISMATCH` | Spec field type contradicts a literal or enum value the code returns |
+
+Each finding carries the spec fact, the code fact, the evidence used,
+and a confidence level. `MEDIUM` findings are review prompts, not
+proof, because static analysis cannot see runtime behavior.
+
+## Optional LLM stage
+
+The deterministic pipeline is the default and needs nothing beyond
+PyYAML. If you want a second opinion, `--llm` sends the structured
+summaries (never raw source files) to Groq and merges any extra
+findings with the deterministic ones:
+
+```bash
+pip install -r requirements-llm.txt
+export GROQ_API_KEY=your-key-here
+export GROQ_MODEL=your-model-name   # optional, has a default
+python main.py validate --spec spec.yaml --code service.py --llm
+python main.py evaluate --llm
+```
+
+Honest notes on this stage:
+
+- Without the package or the key, `--llm` fails with a clear error
+  instead of silently falling back.
+- LLM findings are shape-checked before merging, but their content is
+  not verified. Treat them as suggestions to review.
+- The evaluation numbers below are from the deterministic pipeline,
+  run locally. No LLM results are claimed here because the current
+  numbers were not produced with a live key.
+
+## Evaluation
+
+Ten synthetic cases live in `data/`: nine services with one planted
+violation each, one clean service. `evaluation/ground_truth.py` holds
+the known answers. A naive regex baseline (`baseline/`) is scored on
+the same cases for comparison.
+
+Results from a local deterministic run:
+
+| Metric | Regex baseline | This pipeline |
+|---|---|---|
+| F1, binary per case | 0.714 | 1.000 |
+| Precision | 1.000 | 1.000 |
+| Recall | 0.556 | 1.000 |
+| TP / FP / FN / TN | 5/0/4/1 | 9/0/0/1 |
+| Avg time per case | about 0.002s | about 0.004s |
+
+Read those numbers with their limits:
+
+- **Small synthetic set.** Ten hand-made cases, one clean case. A
+  perfect score here says little about a large real codebase.
+- **Rules were developed against these cases.** The bundled cases are
+  a regression suite. They prove the rules still fire, not that the
+  rules generalize to drift shapes nobody planted.
+- **Binary scoring is generous.** Flagging a case counts as correct
+  even for the wrong reason, and extra findings are not penalized.
+  The baseline, for example, flags the webhook case because a spec
+  401 status has no matching decorator, not because it noticed the
+  missing header check. The evaluation therefore also reports
+  violation-type agreement: the pipeline scores F1 0.947 there
+  (TP=9, FP=1, FN=0), the one extra finding being a real response
+  field drift in the pagination case that the ground truth does not
+  list separately.
+- **The baseline is intentionally naive.** A field name appearing
+  anywhere in the file counts as present, which is exactly how grep
+  style checks behave and exactly why they miss renames hidden in
+  helpers.
+
+## Limits
+
+- Python FastAPI-style services only: route decorators, Pydantic
+  models, dict returns. Flask, Django, and other languages are out of
+  scope.
+- Static analysis only. Return fields built dynamically, for example
+  `return build_response(data)` with no dict literal anywhere, are
+  invisible. Response fields are matched by leaf name across the
+  whole module, so a field returned by the wrong endpoint can mask a
+  missing field on the right one.
+- Handlers taking a plain `dict` body or an imported model cannot be
+  checked for required fields.
+- Only local `$ref` references are resolved. External spec files,
+  `allOf` composition, and callbacks are not handled.
+- One file per service. Cross-module helpers and models are not
+  followed.
+
+## Project layout
+
+```text
+main.py                  CLI: validate, evaluate, baseline, compare
+tools/spec_parser.py     OpenAPI YAML to structured contract
+tools/code_analyzer.py   Python AST to structured code facts
+pipeline/detector.py     Deterministic drift rules
+pipeline/report.py       Markdown report writer
+pipeline/orchestrator.py Pipeline stages, optional LLM stage
+baseline/                Naive regex comparison point
+evaluation/              Ground truth, scoring, results
+data/specs/, data/services/   The 10 synthetic cases
+reports/                 Per-case reports from the last evaluation run
+tests/                   Parser, analyzer, detector, cases, CLI
+```
+
+## Development
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest -q
+```
+
+See `REPRODUCTION.md` for the full step-by-step run guide. MIT
+licensed, see `LICENSE`.
